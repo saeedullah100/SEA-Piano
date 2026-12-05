@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>SEA Piano</title>
+<meta name="theme-color" content="#0c2429">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SEA Piano">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Manrope:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="app">
+  <main id="screens">
+    <section id="screen-play" class="screen"></section>
+    <section id="screen-friends" class="screen" hidden></section>
+    <section id="screen-quests" class="screen" hidden></section>
+    <section id="screen-shop" class="screen" hidden></section>
+    <section id="screen-ranks" class="screen" hidden></section>
+    <section id="screen-me" class="screen" hidden></section>
+  </main>
+  <nav id="tabbar" aria-label="Main">
+    <button class="tab" data-tab="play" aria-current="page">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="4" height="16" rx="1.2"/><rect x="10" y="9" width="4" height="11" rx="1.2"/><rect x="17" y="2" width="4" height="18" rx="1.2"/></svg>
+      <span>Play</span><i class="dot" hidden></i>
+    </button>
+    <button class="tab" data-tab="friends">
+      <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.4c2 .8 3 2.7 3 5.6"/></svg>
+      <span>Friends</span><i class="dot" hidden></i>
+    </button>
+    <button class="tab" data-tab="quests">
+      <svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6.1.8-4.5 4.2 1.2 6L12 16.6 6.6 19.6l1.2-6L3.3 9.4l6.1-.8L12 3z"/></svg>
+      <span>Quests</span><i class="dot" hidden></i>
+    </button>
+    <button class="tab" data-tab="shop">
+      <svg viewBox="0 0 24 24"><path d="M5 8h14l-1.2 11.2a1.5 1.5 0 0 1-1.5 1.3H7.7a1.5 1.5 0 0 1-1.5-1.3L5 8z"/><path d="M8.5 8V6.5a3.5 3.5 0 0 1 7 0V8"/></svg>
+      <span>Shop</span><i class="dot" hidden></i>
+    </button>
+    <button class="tab" data-tab="ranks">
+      <svg viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 14v4M8 20h8"/></svg>
+      <span>Ranks</span><i class="dot" hidden></i>
+    </button>
+    <button class="tab" data-tab="me">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>
+      <span>Me</span><i class="dot" hidden></i>
+    </button>
+  </nav>
+</div>
+
+<div id="game" hidden>
+  <div class="g-stage" id="stage">
+    <canvas id="cv" aria-label="Game board"></canvas>
+    <div class="g-prog"><i id="gProg"></i></div>
+    <div class="g-hud" id="hud">
+      <div class="g-row">
+        <div class="g-lives" id="gLives"></div>
+        <div class="g-score" id="gScore">0</div>
+        <div class="g-right"><button class="g-pause" id="gPause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div>
+      </div>
+      <div class="g-sub"><span class="g-lap" id="gLap">Lap 1</span><div class="g-combo"><span id="gCombo"></span></div></div>
+    </div>
+    <div class="g-count" id="gCount" hidden></div>
+    <div class="g-banner" id="gBanner" hidden></div>
+
+    <div class="g-overlay" id="gPaused" hidden>
+      <div class="panel center">
+        <p class="kicker">Paused</p>
+        <button class="btn primary" id="gResume">Resume</button>
+        <button class="btn ghost" id="gQuit">Leave song</button>
+      </div>
+    </div>
+
+    <div class="g-overlay" id="gRevive" hidden>
+      <div class="panel center">
+        <p class="kicker">Out of lives</p>
+        <div class="rv-big"><svg viewBox="0 0 24 24"><path d="M12 21l-1.4-1.3C5.4 15.4 2 12.3 2 8.5 2 5.4 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1C13.1 3.8 14.8 3 16.5 3 19.6 3 22 5.4 22 8.5c0 3.8-3.4 6.9-8.6 11.2L12 21z"/><path d="M12 8v6M9 11h6"/></svg></div>
+        <p class="hint">Use a revive to keep going from here. You have <b id="rvCount">0</b>.</p>
+        <button class="btn primary" id="rvUse">Use a revive</button>
+        <button class="btn ghost" id="rvEnd">End the run</button>
+      </div>
+    </div>
+
+    <div class="g-overlay" id="gOver" hidden>
+      <div class="panel center">
+        <p class="kicker" id="oKicker">Run over</p>
+        <div class="big" id="oScore">0</div>
+        <p class="badge" id="oBadge" hidden>New best</p>
+        <dl class="stats">
+          <div><dt>Reached</dt><dd id="oLap">Lap 1</dd></div>
+          <div><dt>Tiles</dt><dd id="oTiles">0</dd></div>
+          <div><dt>Best combo</dt><dd id="oCombo">0</dd></div>
+          <div><dt>Perfect</dt><dd id="oPerfect">0%</dd></div>
+        </dl>
+        <p class="hint" id="oNote"></p>
+        <button class="btn primary" id="oAgain">Play again</button>
+        <button class="btn ghost" id="oMenu">Back to songs</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="sheetWrap" class="sheet-wrap" hidden>
+  <div class="sheet-back" id="sheetBack"></div>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+</div>
+
+<div id="loading" class="loading" hidden>
+  <div class="spinner"></div>
+  <p id="loadingText">Loading</p>
+  <div class="meter" id="loadingMeter" hidden><i id="loadingFill"></i></div>
+  <div class="from">From: Saeedullah</div>
+</div>
+
+<div id="splash" class="splash">
+  <div class="splash-mid">
+    <div class="splash-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <h1>SEA Piano</h1>
+    <p>Tap the beat</p>
+  </div>
+  <div class="from">From: Saeedullah</div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<input type="file" id="filePick" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac" hidden>
+<input type="file" id="coverPick" accept="image/*" hidden>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="analysis.js"></script>
+<script src="app.js"></script>
+<script src="features.js"></script>
+</body>
+</html>
