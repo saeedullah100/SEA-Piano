@@ -4,7 +4,7 @@
 const SB_URL='https://skqhkgizqdvuldcfgyde.supabase.co';
 const SB_KEY='sb_publishable_XK3paOJ2AxrpFqtOnqtPjA_BuZTW8fn';
 const ROWS=4, LANES=4, LEAD=3;
-const W_PERFECT=0.075, W_GOOD=0.15, REACH=0.42, MISS_AFTER=0.30;
+const W_PERFECT=0.075, W_GOOD=0.15, MISS_AFTER=0.30;
 const MAX_SONG_BYTES=30*1024*1024;
 
 const $=id=>document.getElementById(id);
@@ -49,7 +49,7 @@ function vib(ms){if(S.set.vibrate){try{navigator.vibrate&&navigator.vibrate(ms);
 
 /* ---------- theme ---------- */
 const COL={board:'#eaeff0',tile:'#12181b',hi:'#2e3a3f',accent:'#f4b43a',danger:'#e5484d'};
-function hexToRgb(h){h=h.replace('#','');return [0,2,4].map(i=>parseInt(h.substr(i,2),16));}
+function hexToRgb(h){h=String(h).replace('#','');if(h.length===3)h=h.replace(/./g,'$&$&');return [0,2,4].map(i=>parseInt(h.substr(i,2),16));}
 function mixHex(a,b,t){const A=hexToRgb(a),B=hexToRgb(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('');}
 function applyTheme(d){
   d=d||{ground:'#0c2429',ground2:'#14393f',accent:'#f4b43a',board:'#eaeff0',tile:'#12181b'};
@@ -227,8 +227,8 @@ async function loadSongs(){
 async function loadBest(){
   if(!sb||!S.user){S.best={};return;}
   try{
-    const {data}=await sb.from('best_scores').select('song_id,score,laps').eq('user_id',S.user.id);
-    S.best={}; (data||[]).forEach(r=>{S.best[r.song_id]=r;});
+    const {data}=await sb.from('best_scores').select('song_id,diff,score,laps').eq('user_id',S.user.id);
+    S.best={}; (data||[]).forEach(r=>{S.best[r.song_id+'|'+r.diff]=r; if(!S.best[r.song_id]||r.score>S.best[r.song_id].score)S.best[r.song_id]=r;});
   }catch(e){}
   renderPlay();
 }
@@ -413,7 +413,7 @@ function renderPlay(){
   h+='<div class="label">Practice melodies</div>'+MELODIES.map(songRow).join('');
   h+='</div></div>';
   const sc=el.querySelector('.scroll'), top=sc?sc.scrollTop:0;
-  el.innerHTML=h;
+  if(el._h===h)return; el._h=h; el.innerHTML=h;
   const n=el.querySelector('.scroll'); if(n)n.scrollTop=top;
 }
 $('screen-play').addEventListener('click',e=>{
@@ -434,12 +434,29 @@ function openReady(s){
     <div class="field"><div class="label">Difficulty</div>
       <div class="seg" id="segDiff"><button data-v="chill">Chill</button><button data-v="normal">Normal</button><button data-v="hard">Hard</button></div>
       <p class="hint" id="diffText"></p></div>
+    ${s.kind==='db'&&S.user?'<div id="fsBox" class="fs-box"></div>':''}
     <p class="hint" style="margin-bottom:14px">Clear the song and it comes back faster. Keep going until you run out of lives.</p>
     <div class="btns"><button class="btn primary" id="bGo">Play</button>${s.kind==='local'?'<button class="btn danger" id="bDel">Remove from this device</button>':''}</div>`,
   sh=>{
     const paint=()=>{sh.querySelectorAll('#segDiff button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S.set.diff)));sh.querySelector('#diffText').textContent=DIFF_TEXT[S.set.diff];};
     sh.querySelector('#segDiff').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.set.diff=b.dataset.v;saveSet();paint();};
     paint();
+    if(s.kind==='db'&&S.user&&sb){
+      const box=sh.querySelector('#fsBox');
+      const nm={chill:'Chill',normal:'Normal',hard:'Hard'};
+      sb.rpc('friends_song_scores',{p_song:s.id}).then(r=>{
+        if(!box||!box.isConnected)return;
+        const rows=(r&&r.data)||[];
+        box.innerHTML='<div class="label">Scores by difficulty</div>'+['chill','normal','hard'].map(d=>{
+          const mine=S.best[s.id+'|'+d];
+          const all=rows.filter(x=>x.diff===d).map(x=>({n:x.display_name,sc:x.score,l:x.laps,u:x.user_id}));
+          if(mine)all.push({n:'You',sc:mine.score,l:mine.laps,me:1});
+          all.sort((p,q)=>q.sc-p.sc);
+          const list=all.length?all.slice(0,3).map((x,i)=>`<span class="fs-r${x.me?' me':''}"><b>${i+1}</b><span class="fs-n">${esc(x.n)}</span><span class="fs-s">${fmt(x.sc)}</span></span>`).join(''):'<span class="fs-none">No scores yet</span>';
+          return `<div class="fs-d"><span class="fs-t">${nm[d]}</span><div class="fs-l">${list}</div></div>`;
+        }).join('');
+      },()=>{});
+    }
     sh.querySelector('#bGo').onclick=()=>launch(s,S.set.diff);
     const d=sh.querySelector('#bDel');
     if(d){let armed=false;d.onclick=async()=>{if(!armed){armed=true;d.textContent='Tap again to remove';return;}try{await idbDel(s.id);}catch(e){}closeSheet();loadLocal();toast('Removed');};}
@@ -471,6 +488,7 @@ function renderRanks(){
     const fr=S.rankFilter==='friends'?(window.TF.friendIds?window.TF.friendIds():new Set()):null;
     const rows=S.rank.rows.filter(r=>!fr||fr.has(r.user_id)||r.user_id===S.user.id);
     h+='<div class="seg" id="rSeg" style="margin-bottom:10px"><button data-v="all" aria-pressed="'+(S.rankFilter!=='friends')+'">Everyone</button><button data-v="friends" aria-pressed="'+(S.rankFilter==='friends')+'">Friends</button></div>';
+    h+='<div class="seg" id="rDiff" style="margin-bottom:10px">'+['chill','normal','hard'].map(d=>`<button data-d="${d}" aria-pressed="${(S.rankDiff||S.set.diff)===d}">${d[0].toUpperCase()+d.slice(1)}</button>`).join('')+'</div>';
     h+='<div class="chips" id="rChips">'+S.songs.map(s=>`<button class="chip" data-id="${esc(s.id)}" aria-pressed="${s.id===S.rankSong}">${esc(s.title)}</button>`).join('')+'</div><div style="height:10px"></div>';
     if(S.rank.state==='loading')h+='<div class="empty">Loading</div>';
     else if(S.rank.state==='error')h+='<div class="empty">Could not load the rankings.</div>';
@@ -482,14 +500,14 @@ function renderRanks(){
   }
   h+='</div></div>';
   const sc=el.querySelector('.scroll'), top=sc?sc.scrollTop:0;
-  el.innerHTML=h;
+  if(el._h===h)return; el._h=h; el.innerHTML=h;
   const n=el.querySelector('.scroll'); if(n)n.scrollTop=top;
 }
 async function loadRank(){
   if(!sb||!S.user||!S.rankSong)return;
   S.rank={state:'loading',rows:[]}; renderRanks();
   try{
-    const {data,error}=await sb.rpc('leaderboard',{p_song:S.rankSong,p_limit:100});
+    const {data,error}=await sb.rpc('leaderboard',{p_song:S.rankSong,p_diff:S.rankDiff||S.set.diff,p_limit:100});
     if(error)throw error;
     S.rank={state:'ok',rows:data||[]};
   }catch(e){S.rank={state:'error',rows:[]};}
@@ -497,6 +515,7 @@ async function loadRank(){
 }
 $('screen-ranks').addEventListener('click',e=>{
   if(e.target.closest('#rIn')){openAuth('in');return;}
+  const dd=e.target.closest('#rDiff button'); if(dd){S.rankDiff=dd.dataset.d;loadRank();return;}
   const c=e.target.closest('#rChips .chip'); if(c){S.rankSong=c.dataset.id;loadRank();return;}
   const sg=e.target.closest('#rSeg button'); if(sg){S.rankFilter=sg.dataset.v;renderRanks();return;}
   const u=e.target.closest('[data-uid]'); if(u&&window.TF.viewProfile)window.TF.viewProfile(u.dataset.uid);
@@ -510,14 +529,14 @@ function renderMe(){
   }else{
     const p=S.profile, ban=p.banner&&S.items[p.banner];
     h+=`<div class="profile"><div class="ban" style="${ban&&ban.data.bg?'background:'+ban.data.bg:''}"></div><div class="body">${avatar(p,72)}<div class="who"><div class="nm">${esc(p.display_name)}</div><div class="un">@${esc(p.username)}</div><div style="display:flex;gap:6px;align-items:center;margin-top:6px">${decorBits(p)}</div></div></div></div>`;
-    h+=`<dl class="stats three" style="margin-bottom:12px"><div><dt>Coins</dt><dd>${fmt(p.coins)}</dd></div><div><dt>Revives</dt><dd>${fmt(p.revives||0)}</dd></div><div><dt>Ranked</dt><dd>${Object.keys(S.best).length}</dd></div></dl>`;
+    h+=`<dl class="stats three" style="margin-bottom:12px"><div><dt>Coins</dt><dd>${fmt(p.coins)}</dd></div><div><dt>Revives</dt><dd>${fmt(p.revives||0)}</dd></div><div><dt>Ranked</dt><dd>${Object.keys(S.best).filter(k=>k.indexOf('|')<0).length}</dd></div></dl>`;
     if(p.is_admin){
       h+=`<div class="label">Admin</div><div class="card"><h3>Songs</h3><p>Upload a track and the tiles are placed on its beats automatically. Only upload music you own or have permission to share.</p><div class="btns"><button class="btn primary" id="mUpload" style="font-size:16px;padding:12px">Upload a song</button><button class="btn ghost" id="mManage">Manage songs</button></div></div>`;
     }
   }
   h+='<div class="label">App</div><div class="btns">'+(S.user?'<button class="btn ghost" id="mName">Edit display name</button>':'')+'<button class="btn ghost" id="mSet">Settings</button>'+(S.user&&S.profile&&!S.profile.is_admin?'<button class="btn ghost" id="mCode">I have an admin code</button>':'')+(S.user?'<button class="btn ghost" id="mOut">Sign out</button>':'')+'</div>';
   h+='</div></div>';
-  el.innerHTML=h;
+  if(el._h===h)return; el._h=h; el.innerHTML=h;
 }
 $('screen-me').addEventListener('click',e=>{
   const id=e.target.closest('button')&&e.target.closest('button').id;
@@ -572,7 +591,7 @@ function setTab(t){
   TABS.forEach(k=>{
     const el=$('screen-'+k); if(!el)return;
     el.hidden=k!==t;
-    if(k===t&&prev!==t&&!reduceMotion()){el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter');}
+    if(k===t&&prev!==t&&!reduceMotion()){el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter');clearTimeout(el._et);el._et=setTimeout(()=>el.classList.remove('enter'),700);}
   });
   document.querySelectorAll('.tab').forEach(b=>{if(b.dataset.tab===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
   if(t==='ranks'){
@@ -839,7 +858,7 @@ function hitNote(n,id,d){
   const ad=Math.abs(d); let label,bonus;
   if(ad<=W_PERFECT){label='PERFECT';bonus=5;G.perfects++;}
   else if(ad<=W_GOOD){label='GOOD';bonus=2;}
-  else{label=d<0?'EARLY':'LATE';bonus=0;}
+  else{label='OK';bonus=0;}
   G.combo++; if(G.combo>G.maxCombo)G.maxCombo=G.combo;
   G.hits++; G.score+=(10+bonus)*mult(G.combo);
   n.hue=hueFor(G.combo);
@@ -856,7 +875,7 @@ function press(lane,id){
   const c=G.clock;
   const e=G.notes.find(n=>n.state==='idle'); if(!e)return;
   const d0=c-e.t;
-  if(-d0>REACH){G.ripples.push({x:laneX(lane),y:(ROWS-0.5)*cssH/ROWS,r:4,life:0.25,hue:200});return;}
+  if(-d0*G.V>ROWS+0.2){G.ripples.push({x:laneX(lane),y:(ROWS-0.5)*cssH/ROWS,r:4,life:0.25,hue:200});return;}
   const tgt=G.notes.find(n=>n.state==='idle'&&n.lane===lane&&Math.abs(n.t-e.t)<=0.04);
   if(!tgt){fail(lane);return;}
   hitNote(tgt,id,c-tgt.t);
@@ -893,10 +912,10 @@ function endRun(){
   const reached=G.lap;
   if(song.kind!=='db'){const lb=store.get('tilefall:lbest',{}),pv=lb[song.id]||0;G.newBest=s>pv&&s>0;if(G.newBest){lb[song.id]=s;store.set('tilefall:lbest',lb);}}
   if(song.kind==='db'&&S.user&&sb){
-    const prev=(S.best[song.id]&&S.best[song.id].score)||0;
+    const prev=(S.best[song.id+'|'+G.diff]&&S.best[song.id+'|'+G.diff].score)||0;
     G.newBest=s>prev&&s>0;
-    sb.rpc('submit_score',{p_song:song.id,p_score:s,p_laps:reached,p_combo:G.maxCombo,p_perfect:G.hits?Math.round(100*G.perfects/G.hits):0})
-      .then(r=>{if(r&&!r.error&&r.data){S.best[song.id]={song_id:song.id,score:s,laps:reached};renderPlay();}},()=>{});
+    sb.rpc('submit_score',{p_song:song.id,p_diff:G.diff,p_score:s,p_laps:reached,p_combo:G.maxCombo,p_perfect:G.hits?Math.round(100*G.perfects/G.hits):0})
+      .then(r=>{if(r&&!r.error&&r.data){const rec={song_id:song.id,diff:G.diff,score:s,laps:reached};S.best[song.id+'|'+G.diff]=rec;if(!S.best[song.id]||s>S.best[song.id].score)S.best[song.id]=rec;renderPlay();}},()=>{});
   }
   if(S.user&&sb){
     const ev=(k,a)=>{if(a>0)sb.rpc('quest_event',{p_kind:k,p_amount:a}).then(()=>{},()=>{});};

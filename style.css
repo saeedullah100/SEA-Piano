@@ -179,9 +179,9 @@ button:active:not(:disabled){transform:scale(.97)}
 .tab .dot{position:absolute;top:6px;left:calc(50% + 7px);width:9px;height:9px;border-radius:50%;background:var(--danger);box-shadow:0 0 0 2px var(--ground)}
 .screen.enter .wrap{animation:screenIn .28s ease-out}
 @keyframes screenIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-.stagger>*{animation:itemIn .32s ease-out both}
-.stagger>*:nth-child(2){animation-delay:.04s}.stagger>*:nth-child(3){animation-delay:.08s}.stagger>*:nth-child(4){animation-delay:.12s}
-.stagger>*:nth-child(5){animation-delay:.16s}.stagger>*:nth-child(6){animation-delay:.2s}.stagger>*:nth-child(n+7){animation-delay:.24s}
+.screen.enter .stagger>*{animation:itemIn .32s ease-out both}
+.screen.enter .stagger>*:nth-child(2){animation-delay:.04s}.screen.enter .stagger>*:nth-child(3){animation-delay:.08s}.screen.enter .stagger>*:nth-child(4){animation-delay:.12s}
+.screen.enter .stagger>*:nth-child(5){animation-delay:.16s}.screen.enter .stagger>*:nth-child(6){animation-delay:.2s}.screen.enter .stagger>*:nth-child(n+7){animation-delay:.24s}
 @keyframes itemIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .sheet-back{animation:fadeIn .2s ease-out}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
@@ -281,3 +281,14 @@ button:active:not(:disabled){transform:scale(.97)}
 @media (min-width:700px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 div.row[data-uid],div.row[data-chat]{cursor:pointer}
 .row .act .btn{white-space:nowrap}
+
+.fs-box{margin-bottom:12px}
+.fs-d{display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-top:1px solid var(--line,rgba(255,255,255,.08))}
+.fs-t{flex:0 0 64px;font-weight:700;font-size:13px;padding-top:2px}
+.fs-l{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.fs-r{display:flex;align-items:center;gap:8px;font-size:13px;min-width:0}
+.fs-r b{flex:0 0 14px;color:var(--muted);font-family:'JetBrains Mono',monospace;font-weight:500}
+.fs-r.me .fs-n{color:var(--accent);font-weight:700}
+.fs-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fs-s{font-family:'JetBrains Mono',monospace}
+.fs-none{font-size:13px;color:var(--muted)}

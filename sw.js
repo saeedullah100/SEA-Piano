@@ -1,5 +1,5 @@
 /* Network first, so a new version reaches everyone the next time they open the app. The cache only covers being offline. */
-const CACHE = 'seapiano-v2';
+const CACHE = 'seapiano-v3';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'features.js', 'analysis.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
