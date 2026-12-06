@@ -104,7 +104,6 @@ function relBtn(p){
 }
 function fillFind(){
   const box=$('fList'); if(!box)return;
-  if(F.find.q.length<2){box.innerHTML='<div class="empty">Type at least 2 letters of a name or username to find someone.</div>';return;}
   if(F.find.state==='error'){box.innerHTML='<div class="empty">Could not load people. Check your connection.</div>';return;}
   if(F.find.state==='loading'&&!F.find.rows.length){box.innerHTML='<div class="empty">Searching</div>';return;}
   if(!F.find.rows.length){box.innerHTML='<div class="empty">'+(F.find.q?'Nobody matches that.':'No other players yet. Share the game so friends can join.')+'</div>';return;}
@@ -113,7 +112,6 @@ function fillFind(){
 }
 async function runFind(){
   if(!sb||!me())return;
-  if(F.find.q.length<2){F.find.rows=[];F.find.state='idle';fillFind();return;}
   F.find.state='loading'; F.find.animate=!F.find.rows.length; fillFind();
   try{
     const {data,error}=await sb.rpc('suggest_people',{p_q:F.find.q||null,p_limit:40});
